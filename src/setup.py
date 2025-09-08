@@ -18,32 +18,36 @@
 #
 #########################################################################
 import os
-
-from distutils.core import setup
-
-from setuptools import find_packages
-
+from setuptools import find_packages, setup  # distutils устарел, лучше так
 
 def read(*rnames):
-    return open(os.path.join(os.path.dirname(__file__), *rnames)).read()
+    path = os.path.join(os.path.dirname(__file__), *rnames)
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        # README.md у тебя в корне проекта: ../README.md
+        try:
+            with open(os.path.join(os.path.dirname(__file__), "..", "README.md"), encoding="utf-8") as f:
+                return f.read()
+        except FileNotFoundError:
+            return ""
 
 
 setup(
-    name="{{ project_name }}",
+    name="my_geonode",
     version="4.0.0",
     author="",
     author_email="",
-    description="{{ project_name }}, based on GeoNode",
-    long_description=(read("README.md")),
-    # Full list of classifiers can be found at:
-    # http://pypi.python.org/pypi?%3Aaction=list_classifiers
+    description="my_geonode, based on GeoNode",
+    long_description=read("README.md"),
+    long_description_content_type="text/markdown",
     classifiers=[
-        "Development Status :: 1 - Planning",
+        "Development Status :: 3 - Alpha",
     ],
     license="GPL",
-    keywords="{{ project_name }} geonode django",
-    url="https://github.com/{{ project_name }}/{{ project_name }}",
+    keywords="my_geonode geonode django",
+    url="https://example.com/my_geonode",
     packages=find_packages(),
-    dependency_links=["git+https://github.com/GeoNode/geonode.git#egg=geonode"],
     include_package_data=True,
 )

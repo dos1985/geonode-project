@@ -1,58 +1,50 @@
 #!/bin/bash
-
-# Exit script in case of error
 set -e
 
 INVOKE_LOG_STDOUT=${INVOKE_LOG_STDOUT:-FALSE}
+
 invoke () {
-    if [ $INVOKE_LOG_STDOUT = 'true' ] || [ $INVOKE_LOG_STDOUT = 'True' ]
-    then
-        /usr/local/bin/invoke $@
+    if [ "$INVOKE_LOG_STDOUT" = "true" ] || [ "$INVOKE_LOG_STDOUT" = "True" ]; then
+        /usr/local/bin/invoke "$@"
     else
-        /usr/local/bin/invoke $@ > /usr/src/{{project_name}}/invoke.log 2>&1
+        mkdir -p /usr/src/my_geonode
+        /usr/local/bin/invoke "$@" > /usr/src/my_geonode/invoke.log 2>&1
     fi
     echo "$@ tasks done"
 }
 
-# Start cron service
-service cron restart
+# СЃС‚Р°СЂС‚ cron (РЅРµ РєСЂРёС‚РёС‡РЅРѕ, РЅРѕ РїРѕР»РµР·РЅРѕ)
+service cron restart || true
 
-echo $"\n\n\n"
-echo "-----------------------------------------------------"
+echo -e "\n\n\n-----------------------------------------------------"
 echo "STARTING DJANGO ENTRYPOINT $(date)"
 echo "-----------------------------------------------------"
 
-invoke update
+# РёРЅРѕРіРґР° РїРѕР»РµР·РЅРѕ
+invoke update || true
 
-source $HOME/.bashrc
-source $HOME/.override_env
+# РїРѕРґС…РІР°С‚РёРј РѕРєСЂСѓР¶РµРЅРёРµ, РµСЃР»Рё РµСЃС‚СЊ
+[ -f "$HOME/.bashrc" ] && source "$HOME/.bashrc"
+[ -f "$HOME/.override_env" ] && source "$HOME/.override_env"
 
-echo DOCKER_API_VERSION=$DOCKER_API_VERSION
-echo POSTGRES_USER=$POSTGRES_USER
-echo POSTGRES_PASSWORD=$POSTGRES_PASSWORD
-echo DATABASE_URL=$DATABASE_URL
-echo GEODATABASE_URL=$GEODATABASE_URL
-echo SITEURL=$SITEURL
-echo ALLOWED_HOSTS=$ALLOWED_HOSTS
-echo GEOSERVER_PUBLIC_LOCATION=$GEOSERVER_PUBLIC_LOCATION
-echo MONITORING_ENABLED=$MONITORING_ENABLED
-echo MONITORING_HOST_NAME=$MONITORING_HOST_NAME
-echo MONITORING_SERVICE_NAME=$MONITORING_SERVICE_NAME
-echo MONITORING_DATA_TTL=$MONITORING_DATA_TTL
-
-# invoke waitfordbs
+echo "DOCKER_API_VERSION=$DOCKER_API_VERSION"
+echo "POSTGRES_USER=$POSTGRES_USER"
+echo "DATABASE_URL=$DATABASE_URL"
+echo "GEODATABASE_URL=$GEODATABASE_URL"
+echo "SITEURL=$SITEURL"
+echo "ALLOWED_HOSTS=$ALLOWED_HOSTS"
+echo "GEOSERVER_PUBLIC_LOCATION=$GEOSERVER_PUBLIC_LOCATION"
+echo "MONITORING_ENABLED=$MONITORING_ENABLED"
 
 cmd="$@"
 
-if [ ${IS_CELERY} = "true" ]  || [ ${IS_CELERY} = "True" ]
-then
-    echo "Executing Celery server $cmd for Production"
+if [ "${IS_CELERY}" = "true" ] || [ "${IS_CELERY}" = "True" ]; then
+    echo "Executing Celery server: $cmd"
 else
-
     invoke migrations
     invoke prepare
 
-    if [ ${FORCE_REINIT} = "true" ]  || [ ${FORCE_REINIT} = "True" ] || [ ! -e "/mnt/volumes/statics/geonode_init.lock" ]; then
+    if [ "${FORCE_REINIT}" = "true" ] || [ "${FORCE_REINIT}" = "True" ] || [ ! -e "/mnt/volumes/statics/geonode_init.lock" ]; then
         invoke fixtures
         invoke monitoringfixture
         invoke initialized
@@ -60,14 +52,12 @@ else
     fi
 
     invoke statics
-
-    echo "Executing UWSGI server $cmd for Production"
+    echo "Executing UWSGI server: $cmd"
 fi
 
 echo "-----------------------------------------------------"
-echo "FINISHED DJANGO ENTRYPOINT --------------------------"
+echo "FINISHED DJANGO ENTRYPOINT"
 echo "-----------------------------------------------------"
 
-# Run the CMD
-echo "got command $cmd"
+echo "got command: $cmd"
 exec $cmd
