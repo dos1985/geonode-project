@@ -24,7 +24,12 @@ COPY src/celery.sh /usr/bin/celery-commands
 RUN chmod +x /usr/bin/celery-commands
 
 COPY src/celery-cmd /usr/bin/celery-cmd
-RUN chmod +x /usr/bin/celery-cmd
+RUN chmod +x /usr/bin/celery-cmd \
+ && apt-get update && apt-get install -y --no-install-recommends dos2unix \
+ && dos2unix /usr/bin/celery-cmd \
+ && head -n1 /usr/bin/celery-cmd \
+ && rm -rf /var/lib/apt/lists/*
+
 
 # Python зависимости и установка проекта в editable-режиме
 RUN yes w | pip install --src /usr/src -r requirements.txt && \
